@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Chase Dashboard</title>
+  <style>
+    /* --- Reset & font --- */
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%;font-family:"Poppins",system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial}
+    body{background:#f4f7fb;color:#222;overflow-y:auto;padding-bottom:96px}
+
+    /* --- Top nav --- */
+    .top-nav{
+      position:sticky;top:0;z-index:40;
+      display:flex;align-items:center;justify-content:space-between;
+      gap:12px;padding:14px 16px;background:#fff;
+      box-shadow:0 4px 12px rgba(2,10,30,0.06)
+    }
+    .nav-left,.nav-center,.nav-right{display:flex;align-items:center;gap:12px}
+    .hamburger{font-size:22px;color:#004481;cursor:pointer;user-select:none}
+    .nav-logo img{height:30px}
+    .profile-pic{width:36px;height:36px;border-radius:50%;object-fit:cover;cursor:pointer;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,0.12)}
+
+    /* --- Sidebar (nav menu) --- */
+    .sidebar-backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:38;align-items:flex-start}
+    .sidebar{width:280px;background:#fff;height:100%;padding:20px;box-shadow:6px 0 20px rgba(0,0,0,0.12)}
+    .sidebar h3{color:#004481;margin-bottom:14px}
+    .sidebar button{display:block;width:100%;text-align:left;padding:12px;border-radius:10px;border:none;background:#f6f9ff;color:#004481;margin:8px 0;font-weight:600;cursor:pointer}
+
+    /* --- Account card --- */
+    .account-card{background:linear-gradient(145deg,#0073cf,#004481);color:#fff;border-radius:18px;padding:22px;margin:18px;position:relative;box-shadow:0 8px 28px rgba(2,10,30,0.14)}
+    .visa-tag{position:absolute;top:14px;right:18px;background:#fff;color:#004481;padding:6px 10px;border-radius:8px;font-weight:700}
+    .account-card h3{font-weight:500;opacity:0.95;font-size:0.95rem}
+    .account-name{font-size:1.05rem;margin-top:8px;font-weight:700}
+    .balance{font-size:2rem;margin-top:12px;font-weight:800}
+    .card-footer{opacity:0.9;font-size:0.88rem;margin-top:8px}
+
+    /* --- Actions --- */
+    .actions{display:flex;justify-content:space-around;margin:18px 12px;gap:12px;flex-wrap:wrap}
+    .action-btn{background:#fff;border-radius:12px;padding:12px;width:30%;min-width:86px;text-align:center;box-shadow:0 4px 18px rgba(2,10,30,0.06);cursor:pointer;transition:transform .12s}
+    .action-btn:hover{transform:translateY(-4px)}
+    .action-btn img{width:28px;height:28px;margin-bottom:8px}
+    .action-btn p{color:#004481;font-weight:600;font-size:0.86rem;margin:0}
+
+    /* --- Snapshot + History container --- */
+    .snapshot{background:#fff;margin:14px 18px;padding:14px;border-radius:12px;box-shadow:0 6px 18px rgba(2,10,30,0.04)}
+    .snapshot h4{color:#004481;margin-bottom:6px}
+    .snapshot p{font-size:0.92rem;color:#222}
+
+    .history{margin:14px 18px}
+    .history h4{color:#004481;margin-bottom:8px}
+    .history-list{display:flex;flex-direction:column;gap:10px}
+
+    .tx{
+      background:#fff;padding:12px;border-radius:12px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 4px 12px rgba(2,10,30,0.04)
+    }
+    .tx .left{display:flex;gap:12px;align-items:center}
+    .tx .meta{font-size:0.92rem}
+    .tx .amount{font-weight:800}
+
+    /* --- Offers (small) --- */
+    .offers{margin:14px 18px 120px 18px}
+    .offer-cards{display:flex;gap:12px;overflow-x:auto;padding-bottom:6px}
+    .offer{min-width:140px;background:#fff;border-radius:10px;box-shadow:0 6px 18px rgba(2,10,30,0.04);overflow:hidden}
+    .offer img{width:100%;height:78px;object-fit:cover}
+    .offer p{padding:8px;font-size:0.85rem;color:#222}
+
+    /* --- Bottom nav --- */
+    .bottom-nav{position:fixed;left:0;right:0;bottom:0;height:72px;background:#fff;display:flex;justify-content:space-around;align-items:center;padding:8px 6px;box-shadow:0 -8px 30px rgba(2,10,30,0.06);z-index:50}
+    .nav-item{text-align:center;color:#004481;font-weight:700;font-size:0.82rem;cursor:pointer}
+    .nav-item img{width:26px;height:26px;display:block;margin:0 auto 4px}
+
+    /* --- Modal base --- */
+    .modal-backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:60;align-items:center;justify-content:center;padding:18px}
+    .modal{background:#fff;border-radius:12px;max-width:520px;width:100%;padding:18px;max-height:92vh;overflow:auto;box-shadow:0 12px 40px rgba(2,10,30,0.2)}
+    .modal h3{color:#004481;margin-bottom:8px}
+    .field{margin:10px 0;display:flex;flex-direction:column;gap:8px}
+    label{font-size:0.9rem;color:#333}
+    input[type="text"],input[type="number"],input[type="email"],select,textarea{
+      padding:10px;border-radius:9px;border:1px solid #e6eefb;font-size:0.95rem;outline:none
+    }
+    input[type="file"]{padding:6px}
+    .modal .row{display:flex;gap:8px}
+    .btn{background:#0073cf;color:#fff;border:none;padding:10px 12px;border-radius:10px;font-weight:700;cursor:pointer}
+    .btn.ghost{background:#eef6ff;color:#004481;font-weight:700}
+    .close-x{background:transparent;border:none;font-size:20px;color:#777;cursor:pointer;position:absolute;right:16px;top:12px}
+
+    /* --- small helpers --- */
+    .muted{color:#7b7b7b;font-size:0.9rem}
+    .flex{display:flex;gap:10px;align-items:center}
+    .center{text-align:center}
+    @media(min-width:720px){.action-btn{width:28%}}
+  </style>
+</head>
+<body>
+  <!-- Top navbar -->
+  <div class="top-nav">
+    <div class="nav-left">
+      <div class="hamburger" id="hamburger">&#9776;</div>
+    </div>
+
+    <div class="nav-center nav-logo"><img src="1.png" alt="Chase logo"></div>
+
+    <div class="nav-right">
+      <img id="profileImg" src="1.jpg" alt="profile" class="profile-pic">
+    </div>
+  </div>
+
+  <!-- Sidebar -->
+  <div id="sidebarBackdrop" class="sidebar-backdrop">
+    <div class="sidebar">
+      <h3>Menu</h3>
+      <button onclick="openAccountModal()">Account</button>
+      <button onclick="openAssistant()">Assistant</button>
+      <button onclick="openDepositModal()">Deposit</button>
+      <button onclick="openPayBills()">Pay Bills</button>
+      <button onclick="openSendZelle()">Send Zelle</button>
+      <button onclick="closeSidebar()">Close</button>
+    </div>
+  </div>
+
+  <!-- Account Card -->
+  <div class="account-card" id="accountCard">
+    <div class="visa-tag">VISA</div>
+    <h3>Welcome back</h3>
+     <div class="account-name" id="displayName">Wesley Glouchkov</div>
+    <div class="balance" id="balanceDisplay">$1,324,671.00</div>
+    <div class="card-footer">Chase Secure Banking •••• 9440</div>
+  </div>
+
+  <!-- Quick Actions -->
+  <div class="actions">
+    <div class="action-btn" id="sendZelleBtn"><img src="https://img.icons8.com/color/48/money-transfer.png" alt=""><p>Send Zelle</p></div>
+    <div class="action-btn" id="payBillsBtn"><img src="https://img.icons8.com/color/48/bill.png" alt=""><p>Pay Bills</p></div>
+    <div class="action-btn" id="depositBtn"><img src="https://img.icons8.com/fluency/48/money-bag.png" alt=""><p>Deposit</p></div>
+  </div>
+
+  <!-- Snapshot -->
+  <div class="snapshot">
+    <h4>Snapshot <small class="muted">• 30 sec read</small></h4>
+    <p id="snapshotText">Your money in this month is $6,754.</p>
+  </div>
+
+  <!-- Transaction History (live below snapshot) -->
+  <div class="history">
+    <h4>Activity</h4>
+    <div id="historyList" class="history-list">
+      <!-- transactions inserted here -->
+    </div>
+  </div>
+<div class="welcome-container">
+  
+  <p><a href="login.html" class="logout-btn">Log out</a></p>
+</div>
+
+<style>
+  .welcome-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin-top: 50px;
+    font-family: "Poppins", sans-serif;
+  }
+
+  .welcome-container h3 {
+    font-size: 2em;
+    color: #1a1a1a;
+    margin-bottom: 10px;
+    letter-spacing: 0.5px;
+  }
+
+  .logout-btn {
+    background: #ff4b4b;
+    color: white;
+    text-decoration: none;
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-weight: 500;
+    transition: 0.3s;
+  }
+
+  .logout-btn:hover {
+    background: #e63e3e;
+    transform: scale(1.05);
+  }
+</style>
+  <!-- Offers -->
+  <div class="offers">
+    <h4>Chase Offers</h4>
+    <div class="offer-cards">
+      <div class="offer"> <a href="https://jeyjerry11.github.io/Investmentcompany.com/">Earn money online</a><img src="1.png" alt=""><p>Earn cashback on shopping</p></div>
+      <div class="offer"><a href="https://jeyjerry11.github.io/Investmentcompany.com/">Trade $500 get $1000</a>
+        <img src="1.png" alt=""><p>Travel deals & rewards</p></div>
+      <div class="offer"><a href="https://jeyjerry11.github.io/Investmentcompany.com/">Get 100% in 3 days investment </a>
+        <img src="1.png" alt=""><p>15% off dining</p></div>
+    </div>
+  </div>
+
+  <!-- Bottom nav -->
+  <div class="bottom-nav">
+    <div class="nav-item" id="payBtn">
+      <img src="https://img.icons8.com/color/48/money.png" alt="">Pay
+    </div>
+    <div class="nav-item" id="accountBtn">
+      <img src="https://img.icons8.com/color/48/bank.png" alt="">Account
+    </div>
+    <div class="nav-item" id="assistantBtn">
+      <img src="https://img.icons8.com/color/48/artificial-intelligence.png" alt="">Assistant
+    </div>
+    <div class="nav-item" id="trackBtn">
+      <img src="https://img.icons8.com/color/48/combo-chart.png" alt="">Track
+    </div>
+    <div class="nav-item" id="moreBtn">
+      <img src="https://img.icons8.com/color/48/menu-2.png" alt="">More
+    </div>
+  </div>
+
+  <!-- ===== MODALS ===== -->
+
+  <!-- Generic modal backdrop -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal" id="genericModal">
+      <button class="close-x" onclick="closeModal()">✕</button>
+      <div id="modalContent"></div>
+    </div>
+  </div>
+
+  <!-- Profile pic change (hidden file input) -->
+  <input type="file" id="profileFile" accept="image/*" style="display:none">
+  
+  <script>
+    /* ===== State & storage helpers ===== */
+    const BAL_KEY = 'kc_paid_balance';
+    const TX_KEY = 'kc_paid_transactions';
+    const PROFILE_KEY = 'kc_paid_profile';
+
+    function formatCurrency(n){
+      // show with commas and 2 decimals
+      const num = Number(n) || 0;
+      return '$' + num.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+    }
+
+    // initialize or load
+    let balance = Number(localStorage.getItem(BAL_KEY) ?? 1324671); // default as requested
+    let transactions = JSON.parse(localStorage.getItem(TX_KEY) || '[]');
+    const profileData = localStorage.getItem(PROFILE_KEY);
+    if(profileData){
+      document.getElementById('profileImg').src = profileData;
+    }
+
+    // render initial
+    function renderBalance(){
+      document.getElementById('balanceDisplay').innerText = formatCurrency(balance);
+    }
+    function renderHistory(){
+      const list = document.getElementById('historyList');
+      list.innerHTML = '';
+      if(transactions.length === 0){
+        list.innerHTML = `<div class="tx">
+    <div class="section-card">
+        <style>
+    .transaction-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    .transaction-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 15px 0;
+      border-bottom: 1px solid #eee;
+    }
+
+    .transaction-item:last-child {
+      border-bottom: none;
+    }
+
+    .transaction-info h4 {
+      margin: 0;
+      color: #333;
+      font-size: 1em;
+    }
+
+    .transaction-info p {
+      margin: 5px 0 0;
+      color: #777;
+      font-size: 0.9em;
+    }
+
+    .transaction-amount {
+      font-size: 1.1em;
+      font-weight: bold;
+      color: #28a745;
+      text-align: right;
+    }
+
+    .transaction-amount.expense {
+      color: #dc3545;
+    }</style>
+      <h3>Recent Transactions</h2>
+      <ul class="transaction-list">
+          
+       <li class="transaction-item">
+        <div class="transaction-info">
+        <h4>Trust & Inv </h4><p>Sep 09, 2025</p>
+        This is from investment
+        </div><div class="transaction-amount">+$1,000.00</div> 
+        </li> 
+        
+        <li class="transaction-item">
+        <div class="transaction-info">
+        <h4>Store Purchase MTA/NYC TRANSIT <br>Transaction ID: on hold </h4>
+        <p>May 7, 2025</p>
+        </div><div class="transaction-amount expense">-$5.00</div>
+        </li>
+     
+        <li class="transaction-item">
+        <div class="transaction-info">
+        
+        <h4>Store Purchase DUNKIN DONUTS 351785 <br>Transaction ID: on hold </h4>
+        <p>May 6, 2025</p>
+        </div><div class="transaction-amount expense">-$4.88</div>
+        </li>
+ 
+        <li class="transaction-item">
+        <div class="transaction-info">
+        <h4>Store Purchase DORIAN GRAY 
+        <br>Transaction ID: on hold </h4>
+        <p>May 5, 2025</p>
+        </div><div class="transaction-amount expense">-$22.84.00</div>
+        </li>
+    
+        <li class="transaction-item"><div class="transaction-info"><h4>Government Paycheck</h4><p>Apr 13, 2025</p></div><div class="transaction-amount">+$4,500.00</div></li>
+        <li class="transaction-item"><div class="transaction-info"><h4>Coffee Shop</h4><p>Apr 11, 2025</p></div>
+        <div class="transaction-amount expense">-$200.50</div></li>
+        <li class="transaction-item"><div class="transaction-info"><h4>Online Subscription</h4><p>Apr 09, 2025</p></div><div class="transaction-amount expense">-$800.99</div></li>
+      </ul>
+      <ul class="transaction-list">
+        <li class="transaction-item"><div class="transaction-info"><h4>Grocery Store</h4><p>Apr 07, 2025</p></div><div class="transaction-amount expense">-$9,500.20</div></li>
+        
+        
+        <li class="transaction-item"><div class="transaction-info"><h4>Military Paycheck</h4><p>Mar 06, 2025</p></div><div class="transaction-amount">+$21,500.00</div></li>
+      
+        <li class="transaction-item"><div class="transaction-info"><h4>Trust & Inv </h4><p>Feb 06, 2025</p>This is from investment</div><div class="transaction-amount">+$9,180.00</div> </li>
+        
+        
+         <li class="transaction-item">
+        <div class="transaction-info">
+        <h4>Trust & Inv </h4><p>Jun 06, 2025</p>
+        This is from investment
+        </div><div class="transaction-amount">+$6,500.00</div> 
+        </li>
+        
+         <li class="transaction-item"><div class="transaction-info"><h4>Trust & Inv </h4><p> Sept 09, 2025</p></div><div class="transaction-amount">+$1,000.00</div> </li>
+       
+        
+        <li class="transaction-item"><div class="transaction-info"><h4>Coffee Shop</h4><p>Oct 06, 2025</p></div><div class="transaction-amount expense">-$90.50</div></li>
+        
+        <li class="transaction-item"><div class="transaction-info"><h4>Google Subscription</h4><p>Oct 09, 2025</p></div><div class="transaction-amount expense">-$1,000.99</div></li>
+      </ul>
+       
+    </div><div class="meta muted"></div></div>`;
+        return;
+      }
+      // newest first
+      const reversed = transactions.slice().reverse();
+      reversed.forEach(tx=>{
+        const div = document.createElement('div');
+        div.className = 'tx';
+        div.innerHTML = `
+          <div class="left">
+            <div style="width:44px;height:44px;border-radius:10px;background:#eef6ff;display:flex;align-items:center;justify-content:center;color:#004481;font-weight:800;margin-right:8px">
+              ${tx.type.charAt(0)}
+            </div>
+            <div class="meta">
+              <div style="font-weight:700">${tx.title}</div>
+              <div class="muted" style="font-size:0.86rem">${new Date(tx.time).toLocaleString()}</div>
+            </div>
+          </div>
+          <div class="amount" style="color:${tx.amount < 0 ? '#d64545' : '#2d8a3a'}">
+            ${tx.amount < 0 ? '-' : '+'}${formatCurrency(Math.abs(tx.amount)).slice(1)}
+          </div>
+        `;
+        list.appendChild(div);
+      });
+    }
+
+    function saveState(){
+      localStorage.setItem(BAL_KEY, String(balance));
+      localStorage.setItem(TX_KEY, JSON.stringify(transactions));
+    }
+
+    function addTransaction(title, amount, type='Tx'){
+      const tx = {title, amount: Number(amount), type, time: Date.now()};
+      transactions.push(tx);
+      saveState();
+      renderHistory();
+      renderBalance();
+    }
+
+    // initial render
+    renderBalance();
+    renderHistory();
+
+    /* ===== Sidebar controls ===== */
+    const sidebarBackdrop = document.getElementById('sidebarBackdrop');
+    document.getElementById('hamburger').addEventListener('click', ()=> openSidebar());
+    function openSidebar(){ sidebarBackdrop.style.display = 'flex'; sidebarBackdrop.style.alignItems = 'flex-start' }
+    function closeSidebar(){ sidebarBackdrop.style.display = 'none' }
+    sidebarBackdrop.addEventListener('click', (e)=>{ if(e.target === sidebarBackdrop) closeSidebar() })
+
+    /* ===== Modal base open/close ===== */
+    const modalBackdrop = document.getElementById('modalBackdrop');
+    const modalContent = document.getElementById('modalContent');
+
+    function openModal(html){
+      modalContent.innerHTML = html;
+      modalBackdrop.style.display = 'flex';
+      // scroll modal to top
+      document.querySelector('.modal').scrollTop = 0;
+    }
+    function closeModal(){
+      modalBackdrop.style.display = 'none';
+      modalContent.innerHTML = '';
+    }
+    modalBackdrop.addEventListener('click', (e)=>{ if(e.target === modalBackdrop) closeModal() });
+
+    /* ===== Profile pic change ===== */
+    const profileImg = document.getElementById('profileImg');
+    const profileFile = document.getElementById('profileFile');
+    profileImg.addEventListener('click', ()=> {
+      // open small modal with change button
+      openModal(`
+        <h3>Change Profile Picture</h3>
+        <p class="muted">Click choose file to pick a new profile image. It will be saved locally.</p>
+        <div style="margin-top:10px">
+          <input type="file" id="pf" accept="image/*">
+        </div>
+        <div style="margin-top:14px" class="flex">
+          <button class="btn" id="saveProf">Save</button>
+          <button class="btn ghost" onclick="closeModal()">Cancel</button>
+        </div>
+      `);
+      // attach listener after inserted
+      document.getElementById('pf').addEventListener('change', function(){
+        const f = this.files[0];
+        if(!f) return;
+        const reader = new FileReader();
+        reader.onload = function(e){
+          // preview update immediately
+          document.getElementById('saveProf').dataset.preview = e.target.result;
+        };
+        reader.readAsDataURL(f);
+      });
+      document.getElementById('saveProf').addEventListener('click', function(){
+        const data = this.dataset.preview;
+        if(!data){ alert('Please choose an image first'); return; }
+        document.getElementById('profileImg').src = data;
+        localStorage.setItem(PROFILE_KEY, data);
+        closeModal();
+        alert('Profile updated.');
+      });
+    });
+
+    /* ===== Send Zelle modal & logic ===== */
+    function openSendZelle(){
+      openModal(`
+        <h3>Send with Zelle</h3>
+        <p class="muted">Send money quickly to a U.S. email or phone number.</p>
+
+        <div class="field"><label>Recipient name</label><input type="text" id="z_name" placeholder="Recipient name"></div>
+        <div class="field"><label>Recipient email or phone</label><input type="text" id="z_target" placeholder="email or phone"></div>
+        <div class="field"><label>Amount (USD)</label><input type="number" id="z_amount" placeholder="100.00" min="0" step="0.01"></div>
+
+        <div style="margin-top:12px" class="row">
+          <button class="btn" id="z_send">Send</button>
+          <button class="btn ghost" onclick="closeModal()">Cancel</button>
+        </div>
+      `);
+
+      document.getElementById('z_send').addEventListener('click', ()=>{
+        const name = document.getElementById('z_name').value.trim();
+        const target = document.getElementById('z_target').value.trim();
+        const amount = Number(document.getElementById('z_amount').value || 0);
+        if(!name || !target || amount<=0){ alert('Please complete all fields with a valid amount.'); return;}
+        if(amount > balance){ alert('Insufficient balance.'); return; }
+
+        // deduct and log
+        balance = +(balance - amount).toFixed(2);
+        addTransaction(`Zelle to ${name} (${target})`, -amount, 'Z');
+        closeModal();
+
+        // show success + contact fallback
+        setTimeout(()=> {
+          alert(`Sent ${formatCurrency(amount)} to ${name}.\nIf recipient does not receive within 1 hour contact account manager:Chasespprtcr@gmail.com`);
+        }, 150);
+      });
+    }
+
+    /* ===== Pay Bills modal & logic ===== */
+    function openPayBills(){
+      openModal(`
+        <h3>Pay Bills</h3>
+        <p class="muted">Choose biller from the dropdown and pay instantly.</p>
+
+        <div class="field"><label>Biller</label>
+          <select id="billSelect">
+            <option value="">-- Select biller --</option>
+            <option value="Electricity">Electricity</option>
+            <option value="Water">Water</option>
+            <option value="Internet">Internet</option>
+            <option value="Cable TV">Cable TV</option>
+            <option value="Mobile">Mobile</option>
+          </select>
+        </div>
+
+        <div class="field"><label>Account / Customer ID</label><input type="text" id="billAcct" placeholder="Account number"></div>
+        <div class="field"><label>Amount</label><input type="number" id="billAmount" placeholder="50.00" min="0" step="0.01"></div>
+
+        <div style="margin-top:12px" class="row">
+          <button class="btn" id="bill_pay">Pay</button>
+          <button class="btn ghost" onclick="closeModal()">Cancel</button>
+        </div>
+      `);
+
+      document.getElementById('bill_pay').addEventListener('click', ()=>{
+        const bill = document.getElementById('billSelect').value;
+        const acct = document.getElementById('billAcct').value.trim();
+        const amount = Number(document.getElementById('billAmount').value || 0);
+        if(!bill || !acct || amount <= 0){ alert('Please select biller and provide an amount and account.'); return; }
+        if(amount > balance){ alert('Insufficient balance'); return; }
+
+        balance = +(balance - amount).toFixed(2);
+        addTransaction(`${bill} bill (Acct: ${acct})`, -amount, 'Bill');
+        closeModal();
+        setTimeout(()=> alert(`Payment of ${formatCurrency(amount)} to ${bill} queued.\nIf not received contact Chasespprtcr@gmail.com`), 150);
+      });
+    }
+
+    /* ===== Deposit modal & logic (shows account details + simulate received) ===== */
+    function openDepositModal(){
+      openModal(`
+        <h3>Deposit / Receive</h3>
+        <p class="muted">Use the account details below to send funds into this account.</p>
+        <div style="background:#f6fbff;border-radius:10px;padding:12px;margin:10px 0">
+          <div style="font-weight:700">Account name</div>
+          <div class="muted">Wesley Glouchkov</div>
+          <div style="height:10px"></div>
+          <div style="font-weight:700">Account number</div>
+          <div class="muted">deposit of wire transfer is not Available <br>
+      to other bank as its a government salary current account.
+      <h3> Use "Bitcoin" to top up balance. 
+    Wallet:  <p>3EhYcKsJ3KGS2ZuvmipSzgKX5ZTFPy5XHH</p></h1></div>
+        </div>
+
+        <p class="muted">Use deposit only after talking with accountant. see the deposit instruction above.</p>
+        <div class="field"><label>Amount to add</label><input type="number" id="dep_amount" placeholder="100.00" min="0" step="0.01"></div>
+
+        <div style="margin-top:12px" class="row">
+          <button class="btn" id="dep_sim">Completed Deposit </button>
+          <button class="btn ghost" onclick="closeModal()">Close</button>
+        </div>
+      `);
+
+      document.getElementById('dep_sim').addEventListener('click', ()=>{
+        const amount = Number(document.getElementById('dep_amount').value || 0);
+        if(amount <= 0){ alert('Enter an amount to simulate deposit.'); return; }
+        balance = +(balance + amount).toFixed(2);
+        addTransaction('Deposit (Simulated)', amount, 'Deposit');
+        closeModal();
+        setTimeout(()=> alert(`Deposit of ${formatCurrency(amount)} Deposited and added to your account <br> Chasespprtcr@gmail.com`), 150);
+      });
+    }
+
+    /* ===== Pay menu & sub-forms (Bank Transfer, PayPal, CashApp) ===== */
+    document.getElementById('payBtn').addEventListener('click', openPayMenu);
+
+    function openPayMenu(){
+      openModal(`
+        <h3>Pay</h3>
+        <p class="muted">Choose how you'd like to pay.</p>
+        <div style="display:flex;gap:10px;margin-top:12px">
+          <button class="btn" onclick="openBankTransfer()">Bank Transfer</button>
+          <button class="btn ghost" onclick="openPayPal()">PayPal</button>
+          <button class="btn ghost" onclick="openCashApp()">CashApp</button>
+        </div>
+        <div style="margin-top:12px"><button class="btn ghost" onclick="closeModal()">Cancel</button></div>
+      `);
+    }
+
+    function openBankTransfer(){
+      openModal(`
+        <h3>Bank Transfer (U.S.)</h3>
+        <p class="muted">Send money to other U.S. banks.</p>
+
+        <div class="field"><label>Recipient name</label><input id="bt_name" type="text"></div>
+        <div class="field"><label>Routing number</label><input id="bt_routing" type="text"></div>
+        <div class="field"><label>Account number</label><input id="bt_account" type="text"></div>
+        <div class="field"><label>Amount</label><input id="bt_amount" type="number" min="0" step="0.01"></div>
+
+        <div style="margin-top:12px" class="row">
+          <button class="btn" id="bt_send">Send</button>
+          <button class="btn ghost" onclick="closeModal()">Cancel</button>
+        </div>
+      `);
+
+      document.getElementById('bt_send').addEventListener('click', ()=>{
+        const nm = document.getElementById('bt_name').value.trim();
+        const rout = document.getElementById('bt_routing').value.trim();
+        const acct = document.getElementById('bt_account').value.trim();
+        const amount = Number(document.getElementById('bt_amount').value || 0);
+        if(!nm || !rout || !acct || amount <= 0){ alert('Complete all fields'); return; }
+        if(amount > balance){ alert('Insufficient balance'); return; }
+        // execute
+        balance = +(balance - amount).toFixed(2);
+        addTransaction(`Bank transfer to ${nm}`, -amount, 'Bank');
+        closeModal();
+        setTimeout(()=> alert(`Payment successful (${formatCurrency(amount)}).\nIf recipient does not receive within 1 hour contact Chasespprtcr@gmail.com`), 150);
+      });
+    }
+
+    function openPayPal(){
+      openModal(`
+        <h3>PayPal Payment</h3>
+        <p class="muted">Send to a PayPal email account.</p>
+        <div class="field"><label>PayPal email</label><input id="pp_email" type="email"></div>
+        <div class="field"><label>Amount</label><input id="pp_amount" type="number" min="0" step="0.01"></div>
+        <div style="margin-top:12px" class="row">
+          <button class="btn" id="pp_send">Send</button>
+          <button class="btn ghost" onclick="closeModal()">Cancel</button>
+        </div>
+      `);
+      document.getElementById('pp_send').addEventListener('click', ()=>{
+        const email = document.getElementById('pp_email').value.trim();
+        const amount = Number(document.getElementById('pp_amount').value || 0);
+        if(!email || amount <= 0){ alert('Complete fields'); return; }
+        if(amount > balance){ alert('Insufficient balance'); return; }
+        balance = +(balance - amount).toFixed(2);
+        addTransaction(`PayPal to ${email}`, -amount, 'PayPal');
+        closeModal();
+        setTimeout(()=> alert(`Sent ${formatCurrency(amount)} to PayPal (${email}).\nIf not received contact Chasespprtcr@gmail.com`), 150);
+      });
+    }
+
+    function openCashApp(){
+      openModal(`
+        <h3>CashApp Payment</h3>
+        <p class="muted">Send to a CashApp tag or phone number.</p>
+        <div class="field"><label>CashTag or Phone</label><input id="ca_target" type="text"></div>
+        <div class="field"><label>Amount</label><input id="ca_amount" type="number" min="0" step="0.01"></div>
+        <div style="margin-top:12px" class="row">
+          <button class="btn" id="ca_send">Send</button>
+          <button class="btn ghost" onclick="closeModal()">Cancel</button>
+        </div>
+      `);
+      document.getElementById('ca_send').addEventListener('click', ()=>{
+        const tgt = document.getElementById('ca_target').value.trim();
+        const amount = Number(document.getElementById('ca_amount').value || 0);
+        if(!tgt || amount <= 0){ alert('Complete fields'); return; }
+        if(amount > balance){ alert('Insufficient balance'); return; }
+        balance = +(balance - amount).toFixed(2);
+        addTransaction(`CashApp to ${tgt}`, -amount, 'CashApp');
+        closeModal();
+        setTimeout(()=> alert(`Sent ${formatCurrency(amount)} to ${tgt}.\nIf not received contact Chasespprtcr@gmail.com`), 150);
+      });
+    }
+
+    /* ===== Account modal (history & recent) ===== */
+    function openAccountModal(){
+      const historyHtml = transactions.length ? transactions.slice().reverse().map(tx=>{
+        return `<div style="padding:10px;border-radius:10px;background:#fbfeff;margin-bottom:8px">
+          <div style="font-weight:700">${tx.title}</div>
+          <div class="muted">${new Date(tx.time).toLocaleString()}</div>
+          <div style="margin-top:6px;font-weight:800;color:${tx.amount < 0 ? '#d64545' : '#2d8a3a'}">${tx.amount < 0 ? '-' : '+'}${formatCurrency(Math.abs(tx.amount)).slice(1)}</div>
+        </div>`;
+      }).join('') : `<div class="muted">No transactions yet</div>`;
+
+      openModal(`
+        <h3>Account Activity</h3>
+        <p class="muted">All transactions for this account</p>
+        <div style="margin-top:12px">${historyHtml}</div>
+        <div style="margin-top:12px" class="center">
+          <button class="btn" onclick="closeModal()">Close</button>
+        </div>
+      `);
+    }
+
+    /* ===== Assistant ===== */
+    function openAssistant(){
+      openModal(`
+        <h3>Assistant</h3>
+        <p class="muted">Contact your accountant for help and escalations.</p>
+        <div style="margin-top:10px" class="muted">Account manager: Park Jim<br>Chasespprtcr@gmail.com</div>
+        <div style="margin-top:12px" class="center">
+          <button class="btn" onclick="closeModal()">Close</button>
+        </div>
+      `);
+    }
+
+    /* ===== Quick wiring for buttons on page to open modals ===== */
+    document.getElementById('sendZelleBtn').addEventListener('click', openSendZelle);
+    document.getElementById('payBillsBtn').addEventListener('click', openPayBills);
+    document.getElementById('depositBtn').addEventListener('click', openDepositModal);
+    document.getElementById('assistantBtn').addEventListener('click', openAssistant);
+    document.getElementById('accountBtn').addEventListener('click', openAccountModal);
+
+    /* close sidebar on navigation */
+    function closeSidebarAndOpen(fn){
+      closeSidebar();
+      fn();
+    }
+
+    // Expose some functions globally so inline sidebar buttons can call them
+    window.openAccountModal = ()=>{ closeSidebar(); openAccountModal(); };
+    window.openAssistant = ()=>{ closeSidebar(); openAssistant(); };
+    window.openDepositModal = ()=>{ closeSidebar(); openDepositModal(); };
+    window.openPayBills = ()=>{ closeSidebar(); openPayBills(); };
+    window.openSendZelle = ()=>{ closeSidebar(); openSendZelle(); };
+
+    /* ===== Small helpful UI touches ===== */
+    // clicking 'track' or 'more' just shows coming soon
+    document.getElementById('trackBtn').addEventListener('click', ()=> alert('Tracking features coming soon...'));
+    document.getElementById('moreBtn').addEventListener('click', ()=> alert('More options coming soon...'));
+
+    // Save on unload
+    window.addEventListener('beforeunload', ()=> saveState());
+
+  </script>
+  
+</body>
+</html>
